@@ -1,118 +1,91 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Weather Report</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background: linear-gradient(160deg, #1B2340, #3A4A72);
-            font-family: 'Inter', sans-serif;
-            color: #F4F1EA;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 60px 20px;
-        }
-
-        h1 {
-            font-family: 'Fraunces', serif;
-            font-weight: 600;
-            font-style: italic;
-            font-size: 26px;
-            margin-bottom: 30px;
-        }
-
-        #inputtext {
-            width: 260px;
-            padding: 14px 18px;
-            border-radius: 999px;
-            border: 1px solid rgba(244,241,234,0.3);
-            background: rgba(244,241,234,0.08);
-            color: #F4F1EA;
-            font-family: 'Inter', sans-serif;
-            font-size: 15px;
-            outline: none;
-        }
-        #inputtext::placeholder { color: rgba(244,241,234,0.5); }
-        #inputtext:focus {
-            border-color: #E8A33D;
-            box-shadow: 0 0 0 3px rgba(232,163,61,0.2);
-        }
-
-        #button {
-            margin-left: 10px;
-            padding: 14px 22px;
-            border-radius: 999px;
-            border: none;
-            background: #E8A33D;
-            color: #1B2340;
-            font-family: 'Inter', sans-serif;
-            font-weight: 600;
-            font-size: 14px;
-            cursor: pointer;
-        }
-        #button:hover { background: #f0b155; }
-        #button:active { transform: scale(0.97); }
-
-        #output {
-            display: block;
-            margin-top: 40px;
-            font-family: 'Fraunces', serif;
-            font-size: 24px;
-            text-align: center;
-            min-height: 30px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sky Report — Weather Forecast</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Sky Report</h1>
+  <main class="app">
+    <header class="app-header">
+      <div class="brand">
+        <h1>Sky Report</h1>
+        <p class="tagline">Live conditions &amp; 5-day outlook powered by Open-Meteo</p>
+      </div>
 
-    <div>
-        <input type="text" id="inputtext" placeholder="Type a city…">
-        <button id="button">Get weather</button>
-    </div>
+      <div class="unit-toggle" role="group" aria-label="Temperature unit">
+        <button type="button" class="unit-btn is-active" id="unitCelsiusBtn" aria-pressed="true">°C</button>
+        <button type="button" class="unit-btn" id="unitFahrenheitBtn" aria-pressed="false">°F</button>
+      </div>
+    </header>
 
-    <output id="output"></output>
+    <form id="searchForm" class="search-form" novalidate>
+      <label for="cityInput" class="sr-only">City name</label>
+      <input
+        type="search"
+        id="cityInput"
+        class="search-input"
+        placeholder="Type a city (e.g. Hyderabad, Tokyo, London)…"
+        autocomplete="off"
+        required
+      >
+      <button type="submit" id="searchBtn" class="btn btn-primary">Get weather</button>
+      <button type="button" id="geoBtn" class="btn btn-ghost" title="Use my current location">
+        My location
+      </button>
+    </form>
 
-    <script>
-        const inputtext = document.getElementById("inputtext")
-        const button = document.getElementById("button")
-        const output = document.getElementById("output")
+    <div id="recentRow" class="chips-row" aria-label="Recent searches" hidden></div>
+    <div id="matchesRow" class="chips-row" aria-label="Matching cities" hidden></div>
 
-        button.addEventListener("click", async function(){
-            try{
-                const city = inputtext.value ;
-                const url = `https://geocoding-api.open-meteo.com/v1/search?name=${city}`;
-                const response = await fetch(url);
-                const data = await response.json();
-                if ((data.results == null) || (data.results.length == 0)){
-                    output.textContent = "Please enter a valid city name";
-                }
-                else{
-                    const latitude_n = data.results[0].latitude;
-                    const longitude_n = data.results[0].longitude;
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite" hidden></div>
 
-                    const weather_url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude_n}&longitude=${longitude_n}&current_weather=True`;
-                    const ans = await fetch(weather_url);
-                    const data1 = await ans.json();
-                    const temp = data1.current_weather.temperature;
-                    const winds = data1.current_weather.windspeed;
+    <section id="weatherPanel" class="weather-panel" aria-live="polite" hidden>
+      <article class="current-card">
+        <div class="current-top">
+          <div>
+            <h2 id="locationName" class="location-name"></h2>
+            <p id="locationMeta" class="location-meta"></p>
+          </div>
+          <div class="condition-pill">
+            <span id="conditionIcon" aria-hidden="true"></span>
+            <span id="conditionText"></span>
+          </div>
+        </div>
 
-                    output.textContent = `Temperature: ${temp}°C, Wind: ${winds} km/h`;
-                }
-            }
-            catch (error){
-                output.textContent = "Something went wrong, try again!!";
-                console.log(error);
-            }
-        })
-    </script>
+        <div id="currentTemp" class="current-temp"></div>
+
+        <div class="metrics-grid">
+          <div class="metric">
+            <span class="metric-label">Feels like</span>
+            <span id="feelsLike" class="metric-value"></span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Humidity</span>
+            <span id="humidity" class="metric-value"></span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Wind</span>
+            <span id="windSpeed" class="metric-value"></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="forecast-card">
+        <h3 class="forecast-heading">5-Day Forecast</h3>
+        <div id="forecastGrid" class="forecast-grid"></div>
+      </article>
+    </section>
+
+    <p id="emptyHint" class="empty-hint">
+      Search for any city above or use your current location to view live weather.
+    </p>
+  </main>
+
+  <script src="app.js"></script>
 </body>
 </html>
